@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}Add Expense — ExpenseIQ{% endblock %}
+{% block page_title %}Add Expense{% endblock %}
+
+{% block content %}
+<div style="max-width:720px; margin:0 auto">
+  <div class="page-header">
+    <div>
+      <h2>Add New Expense</h2>
+      <p>Record a new transaction to your ledger</p>
+    </div>
+    <a href="/expenses" class="btn btn-outline"><i class="fas fa-table"></i> View Ledger</a>
+  </div>
+
+  <div class="card">
+    <div class="card-body">
+      <form id="expenseForm" enctype="multipart/form-data" novalidate>
+
+        <div class="form-grid">
+          <!-- Date -->
+          <div class="form-group">
+            <label class="form-label" for="date">Date <span class="req">*</span></label>
+            <input type="date" id="date" name="date" class="form-control" required />
+            <span class="form-error">Please select a date</span>
+          </div>
+          <!-- Amount -->
+          <div class="form-group">
+            <label class="form-label" for="amount">Amount ($) <span class="req">*</span></label>
+            <input type="number" id="amount" name="amount" class="form-control"
+                   placeholder="0.00" step="0.01" min="0.01" required />
+            <span class="form-error">Please enter a valid amount</span>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <!-- Category -->
+          <div class="form-group">
+            <label class="form-label" for="category">Category <span class="req">*</span></label>
+            <select id="category" name="category" class="form-control" required>
+              <option value="">— Select Category —</option>
+              {% for cat in categories %}
+              <option value="{{ cat }}">{{ cat }}</option>
+              {% endfor %}
+            </select>
+            <span class="form-error">Please select a category</span>
+          </div>
+          <!-- Payment Method -->
+          <div class="form-group">
+            <label class="form-label" for="payment_method">Payment Method</label>
+            <select id="payment_method" name="payment_method" class="form-control">
+              {% for pm in payment_methods %}
+              <option value="{{ pm }}">{{ pm }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label class="form-label" for="description">Description</label>
+          <input type="text" id="description" name="description" class="form-control"
+                 placeholder="What was this expense for?" maxlength="255" />
+        </div>
+
+        <!-- Receipt Upload -->
+        <div class="form-group">
+          <label class="form-label">Receipt Image (optional)</label>
+          <div style="border:2px dashed var(--border);border-radius:var(--radius-sm);
+                      padding:20px;text-align:center;cursor:pointer;transition:var(--transition)"
+               id="dropZone">
+            <i class="fas fa-cloud-arrow-up" style="font-size:1.8rem;color:var(--text-muted)"></i>
+            <p style="margin-top:8px;color:var(--text-muted);font-size:.875rem">
+              Drag & drop or <label for="receipt" style="color:var(--primary);cursor:pointer;font-weight:600">browse</label>
+            </p>
+            <p style="font-size:.75rem;color:var(--text-muted)">PNG, JPG, JPEG up to 16MB</p>
+            <input type="file" id="receipt" name="receipt" accept="image/*" style="display:none" />
+          </div>
+          <img id="receiptPreview" class="receipt-preview" alt="Receipt preview"/>
+        </div>
+
+        <!-- Recurring Options -->
+        <div class="form-group">
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;font-size:.875rem">
+            <input type="checkbox" id="isRecurring" name="is_recurring" value="true"
+                   style="width:16px;height:16px;accent-color:var(--primary)"/>
+            Recurring Expense
+          </label>
+        </div>
+        <div class="form-group" id="recurringGroup" style="display:none">
+          <label class="form-label" for="recurring_interval">Repeat Every</label>
+          <select id="recurring_interval" name="recurring_interval" class="form-control">
+            <option value="daily">Daily</option>
+            <option value="weekly">Weekly</option>
+            <option value="monthly" selected>Monthly</option>
+          </select>
+        </div>
+
+        <!-- Submit -->
+        <div style="display:flex;gap:12px;margin-top:24px">
+          <button type="submit" class="btn btn-primary btn-lg" id="submitBtn">
+            <i class="fas fa-plus"></i> Add Expense
+          </button>
+          <button type="reset" class="btn btn-outline btn-lg" id="resetBtn">
+            <i class="fas fa-rotate-left"></i> Reset
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Set today's date as default
+document.getElementById('date').valueAsDate = new Date();
+
+// Receipt preview
+const receipt = document.getElementById('receipt');
+const preview = document.getElementById('receiptPreview');
+const dropZone = document.getElementById('dropZone');
+
+dropZone.addEventListener('click', () => receipt.click());
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor='var(--primary)'; });
+dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor='var(--border)'; });
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.style.borderColor = 'var(--border)';
+  const file = e.dataTransfer.files[0];
+  if (file) { receipt.files = e.dataTransfer.files; showPreview(file); }
+});
+
+receipt.addEventListener('change', () => {
+  if (receipt.files[0]) showPreview(receipt.files[0]);
+});
+
+function showPreview(file) {
+  const reader = new FileReader();
+  reader.onload = e => { preview.src = e.target.result; preview.style.display = 'block'; };
+  reader.readAsDataURL(file);
+}
+
+// Recurring toggle
+document.getElementById('isRecurring').addEventListener('change', function() {
+  document.getElementById('recurringGroup').style.display = this.checked ? 'block' : 'none';
+});
+
+// Form submission
+document.getElementById('expenseForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const form = e.target;
+
+  // Basic validation
+  let valid = true;
+  ['date','amount','category'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el.value) {
+      el.classList.add('error');
+      valid = false;
+    } else {
+      el.classList.remove('error');
+    }
+  });
+  if (!valid) return;
+
+  const btn = document.getElementById('submitBtn');
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+  btn.disabled = true;
+
+  try {
+    const formData = new FormData(form);
+    const res = await fetch('/api/expenses', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (data.success) {
+      showToast('Expense added successfully!', 'success');
+      form.reset();
+      document.getElementById('date').valueAsDate = new Date();
+      preview.style.display = 'none';
+      document.getElementById('recurringGroup').style.display = 'none';
+    } else {
+      showToast('Failed to add expense', 'error');
+    }
+  } catch (err) {
+    showToast('Network error. Please try again.', 'error');
+  } finally {
+    btn.innerHTML = '<i class="fas fa-plus"></i> Add Expense';
+    btn.disabled = false;
+  }
+});
+</script>
+{% endblock %}

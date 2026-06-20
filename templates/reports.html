@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block title %}Reports — ExpenseIQ{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h2>Reports & Analytics</h2>
+    <p>Visualize and analyze your spending patterns</p>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <button class="btn btn-outline btn-sm" id="exportPdfBtn">
+      <i class="fas fa-file-pdf"></i> PDF Report
+    </button>
+  </div>
+</div>
+
+<!-- Report Type Tabs -->
+<div style="display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap">
+  <button class="btn btn-primary tab-btn" data-tab="monthly">Monthly</button>
+  <button class="btn btn-outline tab-btn" data-tab="weekly">Weekly</button>
+  <button class="btn btn-outline tab-btn" data-tab="daily">Daily</button>
+  <button class="btn btn-outline tab-btn" data-tab="category">By Category</button>
+  <button class="btn btn-outline tab-btn" data-tab="trends">Trends</button>
+</div>
+
+<!-- Monthly Report -->
+<div id="tab-monthly">
+  <div style="display:flex;gap:12px;margin-bottom:20px;align-items:center;flex-wrap:wrap">
+    <select id="monthSelect" class="form-control" style="width:auto">
+      <option value="1">January</option><option value="2">February</option>
+      <option value="3">March</option><option value="4">April</option>
+      <option value="5">May</option><option value="6">June</option>
+      <option value="7">July</option><option value="8">August</option>
+      <option value="9">September</option><option value="10">October</option>
+      <option value="11">November</option><option value="12">December</option>
+    </select>
+    <select id="yearSelect" class="form-control" style="width:auto"></select>
+    <button class="btn btn-primary btn-sm" id="loadMonthlyBtn">
+      <i class="fas fa-refresh"></i> Load
+    </button>
+  </div>
+  <div class="grid-2" style="margin-bottom:20px">
+    <div class="stat-card blue">
+      <div class="stat-icon blue"><i class="fas fa-calendar"></i></div>
+      <div class="stat-value" id="monthlyTotal">$0.00</div>
+      <div class="stat-label">Monthly Total</div>
+    </div>
+    <div class="stat-card green">
+      <div class="stat-icon green"><i class="fas fa-receipt"></i></div>
+      <div class="stat-value" id="monthlyCount">0</div>
+      <div class="stat-label">Transactions</div>
+    </div>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Spending by Category</div></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="monthlyPieChart"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Weekly Breakdown</div></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="monthlyBarChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Weekly Report -->
+<div id="tab-weekly" style="display:none">
+  <div class="stat-grid" style="margin-bottom:20px" id="weeklyStats"></div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Daily Spending (This Week)</div></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="weeklyBarChart"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Category Distribution</div></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="weeklyPieChart"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Daily Report -->
+<div id="tab-daily" style="display:none">
+  <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+    <input type="date" id="dailyDatePicker" class="form-control" style="width:auto" />
+    <button class="btn btn-primary btn-sm" id="loadDailyBtn">
+      <i class="fas fa-refresh"></i> Load
+    </button>
+  </div>
+  <div id="dailyStats" class="stat-grid" style="margin-bottom:20px"></div>
+  <div class="card" id="dailyTable">
+    <div class="card-body"><div class="loading-overlay"><div class="spinner"></div></div></div>
+  </div>
+</div>
+
+<!-- Category Report -->
+<div id="tab-category" style="display:none">
+  <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:center">
+    <input type="date" id="catStartDate" class="form-control" style="width:auto" />
+    <span class="text-muted">to</span>
+    <input type="date" id="catEndDate" class="form-control" style="width:auto" />
+    <button class="btn btn-primary btn-sm" id="loadCatBtn">
+      <i class="fas fa-refresh"></i> Load
+    </button>
+  </div>
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-header"><div class="card-title">Category Totals</div></div>
+      <div class="card-body"><div class="chart-wrap"><canvas id="catBarChart"></canvas></div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><div class="card-title">Category Breakdown</div></div>
+      <div class="card-body" id="catBreakdown"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Trends -->
+<div id="tab-trends" style="display:none">
+  <div class="card">
+    <div class="card-header"><div class="card-title">6-Month Spending Trend</div></div>
+    <div class="card-body">
+      <div class="chart-wrap" style="height:320px"><canvas id="trendLineChart"></canvas></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{{ url_for('static', filename='js/reports.js') }}"></script>
+{% endblock %}

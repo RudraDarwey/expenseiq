@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Register — ExpenseIQ</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}"/>
+</head>
+<body class="auth-body">
+
+<div class="auth-wrapper">
+  <!-- Left panel -->
+  <div class="auth-panel">
+    <div class="auth-brand">
+      <div class="auth-logo"><i class="fas fa-wallet"></i></div>
+      <h1>ExpenseIQ</h1>
+      <p>Join thousands tracking their spending smarter with Indian Rupees.</p>
+    </div>
+    <div class="auth-features">
+      <div class="auth-feat"><i class="fas fa-user-shield"></i><span>Your data stays private</span></div>
+      <div class="auth-feat"><i class="fas fa-rupee-sign"></i><span>Full INR (₹) support</span></div>
+      <div class="auth-feat"><i class="fas fa-mobile-screen"></i><span>Works on any device</span></div>
+      <div class="auth-feat"><i class="fas fa-bolt"></i><span>Free & instant setup</span></div>
+    </div>
+  </div>
+
+  <!-- Right form -->
+  <div class="auth-form-wrap">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <h2>Create account</h2>
+        <p>Start tracking your expenses today</p>
+      </div>
+
+      <div id="authError" class="auth-error" style="display:none"></div>
+
+      <form id="registerForm" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="name">
+            <i class="fas fa-user"></i> Full Name
+          </label>
+          <input type="text" id="name" class="form-control"
+                 placeholder="Your full name" required autocomplete="name"/>
+          <span class="form-error">Please enter your name</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="email">
+            <i class="fas fa-envelope"></i> Email Address
+          </label>
+          <input type="email" id="email" class="form-control"
+                 placeholder="you@example.com" required autocomplete="email"/>
+          <span class="form-error">Please enter a valid email</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">
+            <i class="fas fa-lock"></i> Password
+          </label>
+          <div class="pw-wrap">
+            <input type="password" id="password" class="form-control"
+                   placeholder="Min. 6 characters" required autocomplete="new-password"/>
+            <button type="button" class="pw-toggle" id="pwToggle">
+              <i class="fas fa-eye" id="pwIcon"></i>
+            </button>
+          </div>
+          <span class="form-error">Password must be at least 6 characters</span>
+          <!-- Strength bar -->
+          <div class="pw-strength-wrap" style="margin-top:6px">
+            <div class="pw-strength-bar">
+              <div id="pwStrengthFill"></div>
+            </div>
+            <span id="pwStrengthLabel" class="text-muted" style="font-size:.75rem"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="confirm_password">
+            <i class="fas fa-lock-open"></i> Confirm Password
+          </label>
+          <input type="password" id="confirm_password" class="form-control"
+                 placeholder="Re-enter password" required autocomplete="new-password"/>
+          <span class="form-error" id="confirmError">Passwords do not match</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full btn-lg" id="registerBtn">
+          <i class="fas fa-user-plus"></i> Create Account
+        </button>
+      </form>
+
+      <div class="auth-divider"><span>Already have an account?</span></div>
+      <a href="/login" class="btn btn-outline w-full" style="justify-content:center">
+        <i class="fas fa-right-to-bracket"></i> Sign In
+      </a>
+
+      <div class="auth-theme-toggle">
+        <button id="themeBtn" title="Toggle theme">
+          <i class="fas fa-moon" id="themeIcon"></i> Toggle theme
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Theme
+  const html  = document.documentElement;
+  const saved = localStorage.getItem('theme') || 'light';
+  html.dataset.theme = saved;
+  document.getElementById('themeIcon').className =
+    saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    html.dataset.theme = next;
+    localStorage.setItem('theme', next);
+    document.getElementById('themeIcon').className =
+      next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+  });
+
+  // Password toggle
+  document.getElementById('pwToggle').addEventListener('click', () => {
+    const inp = document.getElementById('password');
+    const ico = document.getElementById('pwIcon');
+    inp.type  = inp.type === 'password' ? 'text' : 'password';
+    ico.className = inp.type === 'text' ? 'fas fa-eye-slash' : 'fas fa-eye';
+  });
+
+  // Password strength
+  document.getElementById('password').addEventListener('input', function () {
+    const v = this.value;
+    const fill  = document.getElementById('pwStrengthFill');
+    const label = document.getElementById('pwStrengthLabel');
+    let score = 0;
+    if (v.length >= 6)  score++;
+    if (v.length >= 10) score++;
+    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+    if (/\d/.test(v))   score++;
+    if (/[^A-Za-z0-9]/.test(v)) score++;
+    const levels = [
+      { w: '20%',  bg: '#EF4444', text: 'Very weak' },
+      { w: '40%',  bg: '#F59E0B', text: 'Weak' },
+      { w: '60%',  bg: '#F59E0B', text: 'Fair' },
+      { w: '80%',  bg: '#10B981', text: 'Strong' },
+      { w: '100%', bg: '#059669', text: 'Very strong' },
+    ];
+    const lv = v.length ? levels[Math.min(score - 1, 4)] : { w: '0%', bg: '#ccc', text: '' };
+    fill.style.width      = lv.w;
+    fill.style.background = lv.bg;
+    label.textContent     = lv.text;
+  });
+
+  // Register submit
+  document.getElementById('registerForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const name     = document.getElementById('name').value.trim();
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const confirm  = document.getElementById('confirm_password').value;
+    const errEl    = document.getElementById('authError');
+    const btn      = document.getElementById('registerBtn');
+
+    errEl.style.display = 'none';
+
+    if (!name || !email || !password) {
+      errEl.textContent = 'All fields are required.';
+      errEl.style.display = 'block'; return;
+    }
+    if (password.length < 6) {
+      errEl.textContent = 'Password must be at least 6 characters.';
+      errEl.style.display = 'block'; return;
+    }
+    if (password !== confirm) {
+      errEl.textContent = 'Passwords do not match.';
+      errEl.style.display = 'block'; return;
+    }
+
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating account...';
+    btn.disabled  = true;
+
+    try {
+      const res  = await fetch('/api/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password })
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.href = '/';
+      } else {
+        errEl.textContent   = data.error || 'Registration failed.';
+        errEl.style.display = 'block';
+      }
+    } catch (err) {
+      errEl.textContent   = 'Network error. Please try again.';
+      errEl.style.display = 'block';
+    } finally {
+      btn.innerHTML = '<i class="fas fa-user-plus"></i> Create Account';
+      btn.disabled  = false;
+    }
+  });
+</script>
+</body>
+</html>

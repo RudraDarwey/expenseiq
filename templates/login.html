@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login — ExpenseIQ</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}"/>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/auth.css') }}"/>
+</head>
+<body class="auth-body">
+
+<div class="auth-wrapper">
+  <!-- Left panel -->
+  <div class="auth-panel">
+    <div class="auth-brand">
+      <div class="auth-logo"><i class="fas fa-wallet"></i></div>
+      <h1>ExpenseIQ</h1>
+      <p>Smart expense tracking in Indian Rupees.<br>Every paisa accounted for.</p>
+    </div>
+    <div class="auth-features">
+      <div class="auth-feat"><i class="fas fa-chart-pie"></i><span>Visual analytics & reports</span></div>
+      <div class="auth-feat"><i class="fas fa-piggy-bank"></i><span>Monthly budget management</span></div>
+      <div class="auth-feat"><i class="fas fa-table"></i><span>Spreadsheet-style ledger</span></div>
+      <div class="auth-feat"><i class="fas fa-file-export"></i><span>Export to CSV, Excel & PDF</span></div>
+    </div>
+  </div>
+
+  <!-- Right form -->
+  <div class="auth-form-wrap">
+    <div class="auth-card">
+      <div class="auth-card-header">
+        <h2>Welcome back</h2>
+        <p>Sign in to your account</p>
+      </div>
+
+      <div id="authError" class="auth-error" style="display:none"></div>
+
+      <form id="loginForm" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="email">
+            <i class="fas fa-envelope"></i> Email Address
+          </label>
+          <input type="email" id="email" class="form-control"
+                 placeholder="you@example.com" required autocomplete="email"/>
+          <span class="form-error">Please enter a valid email</span>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="password">
+            <i class="fas fa-lock"></i> Password
+          </label>
+          <div class="pw-wrap">
+            <input type="password" id="password" class="form-control"
+                   placeholder="Enter your password" required autocomplete="current-password"/>
+            <button type="button" class="pw-toggle" id="pwToggle">
+              <i class="fas fa-eye" id="pwIcon"></i>
+            </button>
+          </div>
+          <span class="form-error">Password is required</span>
+        </div>
+
+        <button type="submit" class="btn btn-primary w-full btn-lg" id="loginBtn">
+          <i class="fas fa-right-to-bracket"></i> Sign In
+        </button>
+      </form>
+
+      <div class="auth-divider"><span>New to ExpenseIQ?</span></div>
+      <a href="/register" class="btn btn-outline w-full" style="justify-content:center">
+        <i class="fas fa-user-plus"></i> Create an Account
+      </a>
+
+      <div class="auth-theme-toggle">
+        <button id="themeBtn" title="Toggle theme">
+          <i class="fas fa-moon" id="themeIcon"></i> Toggle theme
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // Theme
+  const html = document.documentElement;
+  const saved = localStorage.getItem('theme') || 'light';
+  html.dataset.theme = saved;
+  document.getElementById('themeIcon').className =
+    saved === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const next = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    html.dataset.theme = next;
+    localStorage.setItem('theme', next);
+    document.getElementById('themeIcon').className =
+      next === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
+  });
+
+  // Password toggle
+  document.getElementById('pwToggle').addEventListener('click', () => {
+    const inp = document.getElementById('password');
+    const ico = document.getElementById('pwIcon');
+    if (inp.type === 'password') {
+      inp.type = 'text'; ico.className = 'fas fa-eye-slash';
+    } else {
+      inp.type = 'password'; ico.className = 'fas fa-eye';
+    }
+  });
+
+  // Login submit
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email    = document.getElementById('email').value.trim();
+    const password = document.getElementById('password').value;
+    const errEl    = document.getElementById('authError');
+    const btn      = document.getElementById('loginBtn');
+
+    if (!email || !password) {
+      errEl.textContent = 'Please fill in all fields.';
+      errEl.style.display = 'block';
+      return;
+    }
+
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Signing in...';
+    btn.disabled = true;
+    errEl.style.display = 'none';
+
+    try {
+      const res  = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await res.json();
+      if (data.success) {
+        window.location.href = '/';
+      } else {
+        errEl.textContent   = data.error || 'Login failed. Please try again.';
+        errEl.style.display = 'block';
+      }
+    } catch (err) {
+      errEl.textContent   = 'Network error. Please try again.';
+      errEl.style.display = 'block';
+    } finally {
+      btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> Sign In';
+      btn.disabled  = false;
+    }
+  });
+</script>
+</body>
+</html>
